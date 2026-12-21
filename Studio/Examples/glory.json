@@ -1,0 +1,13 @@
+{
+  "title": "Glory",
+  "cues": [
+    [0, "The winch", "Watch the guard take up the slack. The gears accelerate as the bars rise, then catch at 2.02 seconds. The first sound starts before the loop wraps."],
+    [2.7833, "Two footfalls", "The camera stays close to the floor. Two impacts lift small painted chips with different weights, heights and landing times."],
+    [4.7667, "Tail drag", "Follow the point from edge to edge. The tight contact shadow stays under the metal while the wider shadow falls away from the light."],
+    [6.8167, "Touchdown", "The claws take the weight. Listen for two wet clicks inside the low growl. Keep an eye on the grounded hands as the shoulders shift."],
+    [9.4667, "Intake", "The breath begins just before this cut. The head follows the upward motion into the close-up while the camera settles."],
+    [12, "The roar", "The first burst eases around 13 seconds. A smaller flex follows the second burst, then the tongue settles behind the lower teeth."],
+    [16, "The crowd answers", "The distant pose is a separate painting. Watch the hanging weight lag behind the wrist. Listen for the crowd answering the roar in two beats."],
+    [18.25, "Hand to hand", "The sleeve follows the spectator’s shoulder. The camera tracks his knuckles into the guard’s grip so the chain is already moving when the film restarts."]
+  ]
+}

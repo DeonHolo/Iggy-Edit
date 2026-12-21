@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f2eee5;--ink:#121313;--line:#363634;--tone:#b4b4aa;--accent:#fdb56a;--mono:12px/1.25 'Consolas',monospace}
+body{background:var(--ink);color:var(--paper);margin:0;font:15px/1.48 system-ui,sans-serif}
+main{max-width:1180px;width:92%;margin:auto;padding:22px 0}
+header,.bar,.transport,footer,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,.meta,.bar{font:var(--mono);color:var(--tone);letter-spacing:.08em;text-transform:uppercase}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+header b{display:flex;gap:12px;align-items:center;color:var(--paper)}
+header b:before{content:"";display:inline-block;width:22px;height:17px;transform:skew(-21deg);background:repeating-linear-gradient(to right,var(--accent) 0 4px,transparent 4px 7px)}
+article{display:grid;grid-template-columns:1.08fr 1fr;gap:clamp(22px,5vw,70px);padding:28px 0;align-items:center}
+figure{margin:0;min-width:0}
+#stage{background:#080808;display:grid;place-items:center;min-height:300px;overflow:hidden}
+#screen{position:relative;width:min(100%,calc(68vh * var(--ratio)));aspect-ratio:var(--ratio)}
+video,canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+video{cursor:pointer}canvas{pointer-events:none}
+button,select{background:none;color:inherit;border:1px solid var(--line);border-radius:5px;font:inherit;cursor:pointer;padding:7px 12px}
+button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#play{background:var(--paper);color:var(--ink);width:75px;font-weight:650;border:none}
+.transport{gap:6px;font-size:14px}
+.spacer{flex:1}
+#time{font:var(--mono);font-variant-numeric:tabular-nums;color:var(--paper)}
+#rail{position:relative;height:32px;margin:9px 0}
+input{width:100%;height:32px;margin:0;accent-color:var(--accent);position:relative;z-index:2;cursor:pointer}
+#marks i{position:absolute;top:0;height:6px;border-left:1px solid #dbd7cc}
+section{min-width:0}
+.meta{color:var(--accent)}
+h1{font:normal clamp(36px,4.8vw,72px)/1 Georgia,serif;letter-spacing:-.045em;margin:10px 0 22px}
+#desc{color:#d4d0c8;font-size:16px;min-height:4.5em;max-width:50ch;margin:12px 0 22px}
+#list{border-top:1px solid var(--line);max-height:max(360px,39vh);overflow:auto;scrollbar-width:thin}
+#list button{border:0;border-radius:0;border-bottom:1px solid var(--line);width:100%;display:grid;align-items:center;grid-template-columns:35px 1fr 80px;text-align:left;padding:11px 4px;color:var(--tone)}
+#list .active,#list button:hover{color:var(--accent)}
+#list button span:first-child,#list time{font:var(--mono)}
+#list time{text-align:right}
+#list button.active span:first-child{font-size:0}
+#list button.active span:first-child:before{content:"▶";font:11px system-ui}
+.bar{margin:0 0 16px;flex-wrap:wrap;justify-content:start}
+.bar:has(>label[hidden]+label[hidden]){display:none}
+#seam,#loop{font-size:13px;padding:7px 9px}
+@media(max-width:1020px){.transport{flex-wrap:wrap}#time{flex-basis:100%;text-align:center;order:1}.transport button{padding:6px 8px}}
+select{max-width:100%;background:#1c1d1c;color:var(--paper)}
+footer{padding:14px 0;border-top:1px solid var(--line);letter-spacing:0;text-transform:none}
+#notice{color:#ffc39a}
+[hidden]{display:none!important}
+@media(max-width:760px){article{display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:14px 0}main{width:94%;padding-top:14px}#screen{width:min(100%,calc(54vh * var(--ratio)))}#stage{min-height:0}#desc{min-height:0}footer{flex-wrap:wrap}.transport{flex-wrap:wrap}.transport button{padding:6px 8px}#list{max-height:none}header{font-size:10px}.meta{font-size:11px}}
+</style>
+<main>
+<header><b>Iggy Edit</b><span>Motion review</span><span id="stats"></span></header>
+<article>
+<figure>
+<div id="stage"><div id="screen"><video playsinline preload="auto"></video><canvas></canvas></div></div>
+<div id="rail"><div id="marks"></div><input aria-label="Frame" id="scrub" type="range" min="0" value="0"></div>
+<div class="transport"><button id="play">Play</button><button id="back" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button><span class="spacer"></span><output id="time"></output><button id="loop" aria-pressed="false">Loop shot</button><button id="seam" aria-pressed="false" title="Replay the ending into the opening">Loop seam</button></div>
+<div id="notice" role="alert"></div>
+</figure>
+<section>
+<div class="meta"><span id="count"></span><span id="position"></span></div>
+<h1></h1>
+<p id="desc"></p>
+<div class="bar">
+<label id="inspector" hidden>Guides <select id="layers" aria-label="Layer guides"><option value="-1">Off</option></select></label>
+<label id="mix" hidden>Listen <select id="audio" aria-label="Audio track"><option value="">Full mix</option></select></label>
+</div>
+<div id="list"></div>
+</section>
+</article>
+<footer><span>Space &nbsp; Play / pause &nbsp; · &nbsp; ← → &nbsp; Step one frame</span><span id="hint">Select a shot to jump to it.</span></footer>
+</main>
+<script>
+const P=/*PROJECT*/;
+const $=s=>document.querySelector(s), video=$("video"), slider=$("#scrub"), canvas=$("canvas"), ctx=canvas.getContext("2d");
+const rate=P.fps,end=P.frames,stem=new Audio(),pad=n=>String(n).padStart(2,"0");
+const tc=f=>pad(Math.floor(f/rate/60))+":"+pad(Math.floor(f/rate)%60)+"."+pad(Math.floor(f/rate*100+1e-6)%100);
+const set=(s,v)=>$(s).textContent=v;
+let frame=0,active=-1,loop=false,solo=false,seam=false;
+const handle=Math.min(Math.floor(end/2),Math.round(1.6*rate));
+function mode(next){
+ loop=next==="shot";seam=next==="seam";
+ $("#loop").setAttribute("aria-pressed",String(loop));$("#seam").setAttribute("aria-pressed",String(seam));
+}
+set("h1",P.title);document.title=P.title+" · Motion review";
+set("#stats",P.width+" × "+P.height+" / "+rate+" fps");
+$("#screen").style.setProperty("--ratio",P.width/P.height);
+canvas.width=P.width;canvas.height=P.height;
+slider.max=end-1;
+function guides(){
+ ctx.clearRect(0,0,P.width,P.height);
+ let index=+$("#layers").value;if(index<0)return;
+ let [opacity,box,pins]=P.rig.frames[frame][index],u=Math.max(P.width,P.height)/550;
+ ctx.globalAlpha=.45+.55*opacity;ctx.lineWidth=u*1.25;
+ const xy=([x,y])=>[x*P.width,y*P.height];
+ function path(points,color,closed){
+  ctx.beginPath(); points.forEach((p,i)=>i?ctx.lineTo(...xy(p)):ctx.moveTo(...xy(p)));
+  if(closed)ctx.closePath();ctx.strokeStyle=color;ctx.stroke();
+ }
+ ctx.setLineDash([4*u,4*u]);path(box,"#91e4fa",true);ctx.setLineDash([]);
+ path(pins,"#ffbe6a",false);
+ pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(...xy(p),5*u,0,Math.PI*2);ctx.fillStyle=i?"#ffbe6a":"#fff";ctx.fill();ctx.strokeStyle="#181817";ctx.stroke()});
+}
+function paint(f){
+ frame=Math.min(end-1,Math.max(0,f));slider.value=frame;
+ let i=P.cues.findLastIndex(c=>c[0]<=frame);
+ set("#time",tc(frame+P.offset)+"  ·  "+String(frame+P.offset).padStart(4,"0"));
+ if(i!==active){
+  active=i;set("#count","Shot "+pad(i+1)+" / "+pad(P.cues.length));set("#desc",P.cues[i][2]);
+  set("#position",tc(P.offset+P.cues[i][0])+" – "+tc(P.offset+(P.cues[i+1]?.[0]??end)));
+  const rows=$("#list").children;
+  Array.from(rows).forEach((el,j)=>{el.classList.toggle("active",i===j);el.setAttribute("aria-current",i===j?"true":"false")});
+  const parent=$("#list"),r=rows[i].getBoundingClientRect(),b=parent.getBoundingClientRect();
+  if(r.bottom>b.bottom||r.top<b.top)parent.scrollTop+=r.top-b.top;
+ }
+ guides();
+}
+function sync(){
+ if(!solo)return;
+ const desired=video.currentTime+P.offset/rate;
+ if(!stem.seeking&&Math.abs(stem.currentTime-desired)>.06)stem.currentTime=desired;
+ if(!video.paused&&stem.paused)stem.play().catch(e=>{if(e.name!=="AbortError")failAudio()});
+}
+function seek(f){
+ paint(f);video.currentTime=(frame+.08)/rate;
+ if(solo)stem.currentTime=video.currentTime+P.offset/rate;
+}
+function step(n){video.pause();if(seam)mode("");seek(frame+n)}
+function toggle(){
+ if(!video.paused){video.pause();return}
+ if(video.ended||frame===end-1)seek(loop?P.cues[active][0]:0);
+ video.play().catch(()=>set("#notice","Playback failed. Check the local MP4 path and browser codec support."));
+ sync();
+}
+function tick(){
+ if(!video.paused){
+  const f=Math.floor(video.currentTime*rate+.0001);
+  if(seam&&f>=handle&&f<end-handle)seek(end-handle);
+  else if(loop&&f>=(P.cues[active+1]?.[0]??end))seek(P.cues[active][0]);
+  else if(f!==frame)paint(f);
+  sync();
+ }
+ requestAnimationFrame(tick);
+}
+function failAudio(){
+ solo=false;stem.pause();video.muted=false;$("#audio").value="";
+ set("#notice","Solo track unavailable. Playing the full mix.");
+}
+function option(select,value,name){const opt=document.createElement("option");opt.value=value;opt.textContent=name;$(select).append(opt)}
+for(const [i,[f,label]] of P.cues.entries()){
+ const b=document.createElement("button");
+ for(const text of [pad(i+1),label,tc(f+P.offset)]){
+  const node=document.createElement(b.children.length===2?"time":"span");node.textContent=text;b.append(node);
+ }
+ b.onclick=()=>{if(seam)mode("");seek(f)};$("#list").append(b);
+ const m=document.createElement("i");m.style.left=100*f/end+"%";$("#marks").append(m);
+}
+if(P.rig.names){
+ $("#inspector").hidden=false;
+ P.rig.names.forEach((name,i)=>option("#layers",i,name));
+ $("#layers").onchange=guides;
+ set("#hint","White pivot · Amber joints · Blue layer corners");
+}
+if(Object.keys(P.tracks).length){
+ $("#mix").hidden=false;
+ for(const [name,path] of Object.entries(P.tracks))option("#audio",path,name);
+ stem.onerror=failAudio;
+ $("#audio").onchange=e=>{
+  stem.pause();solo=!!e.target.value;video.muted=solo;set("#notice","");
+  if(solo){stem.src=e.target.value;stem.currentTime=video.currentTime+P.offset/rate;sync()}
+ };
+}
+video.onerror=()=>set("#notice","Could not open the MP4. Keep it with this review or regenerate the page.");
+video.onplay=()=>{set("#play","Pause");sync()};
+video.onpause=()=>{set("#play","Play");stem.pause()};
+video.onended=()=>{if(loop||seam){seek(loop?P.cues[active][0]:0);toggle()}else paint(end-1)};
+video.loop=false;video.src=P.video;
+$("#play").onclick=video.onclick=toggle;
+$("#back").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+$("#loop").onclick=()=>mode(loop?"":"shot");
+$("#seam").onclick=()=>{mode(seam?"":"seam");if(seam){seek(end-handle);if(video.paused)toggle()}};
+slider.oninput=()=>{video.pause();if(seam)mode("");seek(+slider.value)};
+document.onkeydown=e=>{
+ if(e.target.tagName==="SELECT"||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowLeft"?-1:1)}
+ if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
+};
+paint(0);tick();
+</script>
+</html>

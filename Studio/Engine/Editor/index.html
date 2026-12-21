@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Iggy Edit · Rig editor</title>
+<style>/*FONT*/</style>
+<style>/*CSS*/</style>
+</head>
+<body>
+<main class="ts-worktop">
+  <header>
+    <div class="brand"><i aria-hidden="true"></i><b>Iggy Edit</b></div>
+    <div class="project"><h1 class="ts-title" id="title">Rig editor</h1><span id="dirty" hidden>Edited</span></div>
+    <div class="actions">
+      <button id="undo" title="Undo (Ctrl Z)" aria-label="Undo" data-icon="undo" disabled></button>
+      <button id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo" data-icon="redo" disabled></button>
+      <button id="watch" data-icon="film" hidden><span>Watch film</span></button>
+      <button id="help" title="How to use the editor" aria-label="Help" data-icon="help"></button>
+      <button class="ts-button" id="export" data-icon="save">Save</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside id="layersPanel">
+      <div class="section-title"><h2>Layers</h2><span id="layerCount"></span></div>
+      <div id="layers"></div>
+      <button id="camera" data-icon="camera">Camera</button>
+    </aside>
+    <section id="work" aria-label="Animation canvas">
+      <div id="toolbar">
+        <div class="seg" id="modes" role="group" aria-label="Editing mode">
+          <button id="pose" data-icon="pose" aria-pressed="true" title="Turn a joint">Pose</button>
+          <button id="move" data-icon="move" aria-pressed="false" title="Translate the whole layer">Move</button>
+          <button id="pins" data-icon="pins" aria-pressed="false" title="Place pivots and change bend direction">Pins</button>
+        </div>
+        <div class="tools">
+          <button id="allPins" data-icon="rig" aria-pressed="false" aria-label="All pins" title="Show every joint during playback (A)"><span>All pins</span></button>
+          <button id="compare" title="Compare original motion (B)" aria-label="Compare original motion" data-icon="compare" aria-pressed="false"></button>
+          <button id="guides" title="Show guides (G)" aria-label="Show guides" data-icon="spline" aria-pressed="true"></button>
+          <button id="zoomOut" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+          <button id="fit" title="Fit whole frame">Fit</button>
+          <button id="zoomIn" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+        </div>
+      </div>
+      <div id="space">
+        <div id="stage"><canvas id="picture"></canvas><svg id="rig" aria-label="Pose guides" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <span id="badge" hidden></span>
+        <output id="toast" role="status" hidden></output>
+        <div id="loading">Loading artwork…</div>
+      </div>
+      <div class="caption"><span id="tip">Choose a pin to change its angle.</span><span id="scale"></span></div>
+    </section>
+    <aside id="inspector">
+      <div class="section-title"><h2>Inspector</h2><button id="reset" data-icon="reset" title="Reset shot to original" aria-label="Reset shot"></button></div>
+      <div class="inspect-body">
+        <div class="selection"><h3 id="selection"></h3><select id="pick" aria-label="Selected layer"></select><button id="isolate" aria-pressed="false" title="View this layer alone" aria-label="Solo layer" data-icon="solo"></button></div>
+        <div id="parts" class="seg" aria-label="Joint" role="group"></div>
+        <div id="settings"></div>
+        <div id="pinFields" hidden></div>
+        <div id="timing">
+          <div class="row"><label for="ease">In between</label><select id="ease"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></div>
+          <div class="key-actions">
+            <button id="prevKey" data-icon="prev" aria-label="Previous keyframe" title="Previous keyframe"></button>
+            <button id="toggleKey" data-icon="key"><span>Add key</span></button>
+            <button id="nextKey" data-icon="next" aria-label="Next keyframe" title="Next keyframe"></button>
+          </div>
+          <p id="hint"></p>
+        </div>
+      </div>
+    </aside>
+    <section class="timeline" aria-label="Animation timeline">
+      <div class="transport">
+        <div class="transport-left">
+          <button id="start" data-icon="start" aria-label="Go to start" title="Go to start"></button>
+          <button id="previous" data-icon="left" aria-label="Previous frame" title="Previous frame (←)"></button>
+          <button id="play" class="play" data-icon="play" aria-label="Play" title="Play or pause (Space)"></button>
+          <button id="next" data-icon="right" aria-label="Next frame" title="Next frame (→)"></button>
+          <button id="loop" data-icon="loop" aria-label="Loop" aria-pressed="true" title="Loop playback"></button>
+          <button id="volume" data-icon="sound" aria-label="Mute" title="Sound"></button>
+        </div>
+        <div id="clock"><output id="time">00:00.00</output><span id="duration"></span></div>
+        <label class="frame">Frame <input type="number" id="frame" min="0" step="1" value="0"></label>
+        <span id="fps"></span>
+      </div>
+      <div class="track-grid">
+        <div class="track-names"><span id="curveName">Angle</span><span id="soundName">Audio</span></div>
+        <div id="strip">
+          <div id="ruler"></div>
+          <div id="keys"></div>
+          <canvas id="wave" width="1920" height="52"></canvas>
+          <div id="needle"></div>
+          <input type="range" min="0" step="1" id="scrub" aria-label="Scrub frames">
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="saveDialog">
+ <div class="section-title"><h2>Save your work</h2><button data-close aria-label="Close" data-icon="close"></button></div>
+ <p>Keep the whole editor or just the changes. Your original stays intact.</p>
+ <button class="option" id="pageSave" data-icon="copy"><span><b>Save a playable copy</b><small>HTML with artwork, audio and editable poses</small></span></button>
+ <button class="option" id="saveTake" data-icon="save"><span><b>Download project</b><small>JSON for the Python renderer or this editor</small></span></button>
+ <button class="option" id="openTake" data-icon="open"><span><b>Open a saved project</b><small>Load a JSON file from this shot</small></span></button>
+ <input type="file" id="takeFile" accept=".json,application/json" hidden>
+ <details><summary>How to render an MP4</summary><p>Save the JSON in your Iggy Edit folder. From that folder run the command below with a fresh tag.</p><code id="cmd"></code><p id="setup"></p></details>
+</dialog>
+<dialog id="helpDialog">
+ <div class="section-title"><h2>Make a pose</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+ <ol>
+  <li>Pick a layer and a joint. The bright pin is where it bends.</li>
+  <li>Choose a time. Drag the amber handle in a circle or change the angle. A diamond remembers that pose.</li>
+  <li>Choose another time and bend again. Press play to see the movement between poses.</li>
+ </ol>
+ <p><b>Move</b> shifts the whole layer. <b>Pins</b> changes the skeleton for every frame. Drag a pin to place it, or drag its blue handle to point along the limb.</p>
+ <p>Drag a diamond to change timing. Select a value in the inspector to show its keys. Use the eye icons for preview only. Zoom follows the selected pin. Drag with Shift to pan.</p>
+ <p><b>All pins</b> keeps the full rig visible during playback. Press <kbd>A</kbd> to toggle it. Select any visible pin to work on its layer.</p>
+ <p><kbd>Space</kbd> Play &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step &nbsp; <kbd>K</kbd> Key &nbsp; <kbd>G</kbd> Guides &nbsp; <kbd>B</kbd> Compare &nbsp; <kbd>Ctrl Z</kbd> Undo</p>
+ <button id="revert" data-icon="reset">Reset to opening project</button>
+</dialog>
+<dialog id="filmDialog"><div class="section-title"><h2>Finished film</h2><button data-close data-icon="close" aria-label="Close"></button></div><video controls playsinline preload="none" id="film"></video><p id="filmCaption"></p></dialog>
+<script type="text/plain" id="license">/*OFL*/</script>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>/*MATH*/</script>
+<script>/*VIEW*/</script>
+<script>/*CONTROLLER*/</script>
+</body>
+</html>

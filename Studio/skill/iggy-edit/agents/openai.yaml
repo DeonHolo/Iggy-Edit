@@ -1,0 +1,4 @@
+interface:
+  display_name: "Iggy Edit"
+  short_description: "Animate layered art, cut to sound and check the loop"
+  default_prompt: "Use $iggy-edit to inspect my sources, choose a rendering path and show a board and a short preview with sound."
